@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Per-Campaign Analysis — SmartKonek</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0d0d14;
+  --sidebar: #111118;
+  --card: #16161f;
+  --card2: #1c1c28;
+  --border: #252535;
+  --text: #e2e2f0;
+  --muted: #6b6b90;
+  --accent: #818cf8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: 260px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.sidebar-header {
+  padding: 20px 16px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h1 {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sidebar-header h1 span { color: var(--accent); }
+.sidebar-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.sidebar-kpi {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.kpi-mini {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.kpi-mini .val { font-size: 18px; font-weight: 800; color: var(--accent); }
+.kpi-mini .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.nav-section-label {
+  padding: 10px 16px 4px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 16px;
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: all 0.15s;
+  gap: 6px;
+}
+
+.nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.nav-btn.active { background: rgba(129,140,248,0.1); color: var(--text); font-weight: 700; }
+.nav-count {
+  background: var(--card2);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* MAIN */
+.main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 28px 32px;
+  max-width: calc(100vw - 260px);
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-header h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.page-header p {
+  color: var(--muted);
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+/* CAMPAIGN CARD */
+.campaign-card {
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.card-header {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 16px;
+}
+
+.camp-name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.camp-product {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+.agent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+  margin-right: 6px;
+  margin-bottom: 4px;
+}
+
+.agent-pill em {
+  font-style: normal;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+
+.agent-pill.muted { color: var(--muted); }
+
+.health-badge {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.score-ring {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--color, #888);
+  text-align: center;
+  line-height: 1;
+}
+
+.score-ring span { font-size: 13px; color: var(--muted); font-weight: 400; display: block; }
+
+.card-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+/* STATS */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.stat-val small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.stat-val.red { color: #ef4444; }
+.stat-val.green { color: #22c55e; }
+
+.mini-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.mini-bar div {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+
+/* TWO COL */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.col-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+.issue-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.issue-list li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding: 8px 12px;
+  background: var(--card2);
+  border-radius: 8px;
+  border-left: 2px solid var(--border);
+}
+
+.issue-list li strong { color: var(--text); }
+
+/* CHAT */
+.chat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.chat-row { display: flex; }
+.chat-row.out { justify-content: flex-end; }
+
+.bubble {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 85%;
+}
+
+.bubble.in {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 3px;
+  color: var(--text);
+}
+
+.bubble.out {
+  background: rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-bottom-right-radius: 3px;
+  color: var(--text);
+}
+
+.bubble.bot {
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.2);
+  border-bottom-right-radius: 3px;
+  color: var(--text);
+}
+
+/* RECS */
+.recs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.rec-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.rec-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rec-item strong {
+  font-size: 13px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.rec-item p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* WELCOME */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  color: var(--muted);
+}
+
+.welcome h3 { font-size: 22px; color: var(--text); margin-bottom: 8px; }
+.welcome p { font-size: 14px; max-width: 400px; line-height: 1.6; }
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.sum-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+}
+
+.sum-val { font-size: 28px; font-weight: 800; letter-spacing: -1px; color: var(--accent); }
+.sum-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+@media (max-width: 1200px) {
+  .stats-row { grid-template-columns: repeat(3, 1fr); }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .sidebar { width: 220px; }
+  .main { margin-left: 220px; padding: 20px; }
+  .two-col, .recs-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <h1>SmartKonek <span>Campaigns</span></h1>
+    <div class="sidebar-meta">// April 29, 2026 · 23 campaigns</div>
+  </div>
+  <div class="sidebar-kpi">
+    <div class="kpi-mini"><div class="val">516</div><div class="lbl">Total Leads</div></div>
+    <div class="kpi-mini"><div class="val">23</div><div class="lbl">Campaigns</div></div>
+  </div>
+  <div class="nav-section-label">Select Campaign</div>
+  <button class="nav-btn" onclick="showCampaign('Creta')" id="nav-Creta" style="border-left:3px solid #3b82f6">🟢 Creta <span class="nav-count">80</span></button>
+<button class="nav-btn" onclick="showCampaign('RMKCiledug')" id="nav-RMKCiledug" style="border-left:3px solid #10b981">🟢 RMKCiledug <span class="nav-count">60</span></button>
+<button class="nav-btn" onclick="showCampaign('Bajajmedan')" id="nav-Bajajmedan" style="border-left:3px solid #f59e0b">🟢 Bajajmedan <span class="nav-count">59</span></button>
+<button class="nav-btn" onclick="showCampaign('XpengRedi')" id="nav-XpengRedi" style="border-left:3px solid #8b5cf6">🔴 XpengRedi <span class="nav-count">42</span></button>
+<button class="nav-btn" onclick="showCampaign('ToyotaYulia')" id="nav-ToyotaYulia" style="border-left:3px solid #ef4444">🟡 ToyotaYulia <span class="nav-count">31</span></button>
+<button class="nav-btn" onclick="showCampaign('iCAR')" id="nav-iCAR" style="border-left:3px solid #06b6d4">🟡 iCAR <span class="nav-count">31</span></button>
+<button class="nav-btn" onclick="showCampaign('Bajajjogja')" id="nav-Bajajjogja" style="border-left:3px solid #f97316">🟢 Bajajjogja <span class="nav-count">26</span></button>
+<button class="nav-btn" onclick="showCampaign('SuzukiCiledug')" id="nav-SuzukiCiledug" style="border-left:3px solid #84cc16">🟢 SuzukiCiledug <span class="nav-count">24</span></button>
+<button class="nav-btn" onclick="showCampaign('MazdaSultan')" id="nav-MazdaSultan" style="border-left:3px solid #ec4899">🟡 MazdaSultan <span class="nav-count">23</span></button>
+<button class="nav-btn" onclick="showCampaign('RezekiToyota')" id="nav-RezekiToyota" style="border-left:3px solid #14b8a6">🟡 RezekiToyota <span class="nav-count">18</span></button>
+<button class="nav-btn" onclick="showCampaign('XpengYongki')" id="nav-XpengYongki" style="border-left:3px solid #a78bfa">🟡 XpengYongki <span class="nav-count">16</span></button>
+<button class="nav-btn" onclick="showCampaign('CheryBintaro')" id="nav-CheryBintaro" style="border-left:3px solid #fb923c">🔴 CheryBintaro <span class="nav-count">15</span></button>
+<button class="nav-btn" onclick="showCampaign('HondaKapuk')" id="nav-HondaKapuk" style="border-left:3px solid #f43f5e">🔴 HondaKapuk <span class="nav-count">14</span></button>
+<button class="nav-btn" onclick="showCampaign('WulingMey')" id="nav-WulingMey" style="border-left:3px solid #22d3ee">🟢 WulingMey <span class="nav-count">13</span></button>
+<button class="nav-btn" onclick="showCampaign('PacificGarden')" id="nav-PacificGarden" style="border-left:3px solid #a3e635">🟡 PacificGarden <span class="nav-count">12</span></button>
+<button class="nav-btn" onclick="showCampaign('BYDJansen')" id="nav-BYDJansen" style="border-left:3px solid #60a5fa">🟢 BYDJansen <span class="nav-count">11</span></button>
+<button class="nav-btn" onclick="showCampaign('AjiMitsu')" id="nav-AjiMitsu" style="border-left:3px solid #c084fc">🔴 AjiMitsu <span class="nav-count">10</span></button>
+<button class="nav-btn" onclick="showCampaign('FelixBMW')" id="nav-FelixBMW" style="border-left:3px solid #4ade80">🔴 FelixBMW <span class="nav-count">10</span></button>
+<button class="nav-btn" onclick="showCampaign('BYDSerang')" id="nav-BYDSerang" style="border-left:3px solid #34d399">🟡 BYDSerang <span class="nav-count">7</span></button>
+<button class="nav-btn" onclick="showCampaign('9Pro')" id="nav-9Pro" style="border-left:3px solid #f87171">🔴 9Pro <span class="nav-count">5</span></button>
+<button class="nav-btn" onclick="showCampaign('FransToyota')" id="nav-FransToyota" style="border-left:3px solid #fbbf24">🔴 FransToyota <span class="nav-count">5</span></button>
+<button class="nav-btn" onclick="showCampaign('VolvoAndre')" id="nav-VolvoAndre" style="border-left:3px solid #e879f9">🟢 VolvoAndre <span class="nav-count">3</span></button>
+<button class="nav-btn" onclick="showCampaign('BYDSefhian')" id="nav-BYDSefhian" style="border-left:3px solid #38bdf8">🔴 BYDSefhian <span class="nav-count">1</span></button>
+
+</nav>
+
+<main class="main">
+  <div id="welcome">
+    <div class="page-header">
+      <h2>Per-Campaign Analysis</h2>
+      <p>Select a campaign from the sidebar to view detailed breakdown, conversation quality, and recommendations.</p>
+    </div>
+    <div class="summary-grid">
+      <div class="sum-card"><div class="sum-val">516</div><div class="sum-lbl">Total Ad Leads</div></div>
+      <div class="sum-card"><div class="sum-val">23</div><div class="sum-lbl">Active Campaigns</div></div>
+      <div class="sum-card"><div class="sum-val">100%</div><div class="sum-lbl">Follow-Up Rate</div></div>
+      <div class="sum-card"><div class="sum-val">53%</div><div class="sum-lbl">Low Engagement</div></div>
+    </div>
+    <div class="welcome">
+      <h3>👈 Pick a campaign to analyse</h3>
+      <p>Each campaign shows lead volume, engagement depth, agent performance, real conversation samples, and tailored recommendations.</p>
+    </div>
+  </div>
+
+  <div id="campaign-area">
+    
+
+<div class="campaign-card" id="card-Creta" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #3b82f6">
+    <div class="card-header-left">
+      <div class="camp-name">Creta</div>
+      <div class="camp-product">Hyundai Creta Alpha</div>
+      <div class="camp-agents"><span class="agent-pill">Andhika Firmansyah <em>144</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:100;--color:#22c55e">100<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#3b82f6">80</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">3.2</div>
+      <div class="mini-bar"><div style="width:46%;background:#3b82f6"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">6.1</div>
+      <div class="mini-bar"><div style="width:29%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">74%</div>
+      <div class="mini-bar"><div style="width:74%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">21 <small>(26.2%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Creta dan ingin tahu lebih banyak. (Creta)</div></div><div class="chat-row in"><div class="bubble in">👤 Lainnya</div></div><div class="chat-row in"><div class="bubble in">👤 Ya, Saya Bersedia</div></div><div class="chat-row out"><div class="bubble bot">🤖 Terima kasih atas ketertarikan anda terhadap penawaran Hyundai Creta Alpha. Boleh kami tahu kota dom</div></div><div class="chat-row out"><div class="bubble bot">🤖 Terima kasih atas minat Anda. Kapan rencana Anda untuk membeli mobil?</div></div><div class="chat-row out"><div class="bubble out">👔 hyundai creta alpha di probolinggo estimasi Rp 455.000.000 hingga Rp 462.600.000</div></div><div class="chat-row out"><div class="bubble out">👔 saat ini ada rencana pembelian dalam waktu 1-3 bulan atau 3-6 bulan?</div></div><div class="chat-row out"><div class="bubble out">👔 selamat sore bu, untuk domisili saat ini dimana ya?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 3.2 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Hyundai Creta Alpha that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-RMKCiledug" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #10b981">
+    <div class="card-header-left">
+      <div class="camp-name">RMKCiledug</div>
+      <div class="camp-product">Suzuki (RMK Ciledug)</div>
+      <div class="camp-agents"><span class="agent-pill">Firman <em>90</em></span><span class="agent-pill">Alfin <em>37</em></span><span class="agent-pill">Intan <em>29</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:85;--color:#22c55e">85<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#10b981">60</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">3.0</div>
+      <div class="mini-bar"><div style="width:43%;background:#10b981"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">6.8</div>
+      <div class="mini-bar"><div style="width:24%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">57%</div>
+      <div class="mini-bar"><div style="width:57%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">26 <small>(43.3%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>43.3%</strong> of leads dropped off after first message</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Suzuki dan ingin tahu lebih banyak. (RMKCiledug)</div></div><div class="chat-row in"><div class="bubble in">👤 Ok</div></div><div class="chat-row in"><div class="bubble in">👤 DKI</div></div><div class="chat-row out"><div class="bubble out">👔 Lanjut wa ya kak</div></div><div class="chat-row out"><div class="bubble out">👔 Domisili mana ka</div></div><div class="chat-row out"><div class="bubble out">👔 Bisa om, tp catatannya data harus oke BI checkingnya</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 3.0 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Suzuki (RMK Ciledug) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-Bajajmedan" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #f59e0b">
+    <div class="card-header-left">
+      <div class="camp-name">Bajajmedan</div>
+      <div class="camp-product">Bajaj RE — Medan</div>
+      <div class="camp-agents"><span class="agent-pill">Maxauto Medan <em>301</em></span><span class="agent-pill">Maxauto Manager <em>27</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:85;--color:#22c55e">85<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#f59e0b">59</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">4.2</div>
+      <div class="mini-bar"><div style="width:60%;background:#f59e0b"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">10.8</div>
+      <div class="mini-bar"><div style="width:38%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">70%</div>
+      <div class="mini-bar"><div style="width:70%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">18 <small>(30.5%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Bajaj RE dan ingin tahu lebih banyak. (Bajajmedan)</div></div><div class="chat-row in"><div class="bubble in">👤 Ya</div></div><div class="chat-row in"><div class="bubble in">👤 Iya pak</div></div><div class="chat-row out"><div class="bubble out">👔 Syarat driver: Sim C, KTP, Domisili yg bersedia di survey</div></div><div class="chat-row out"><div class="bubble out">👔 Untuk info lebih lanjut bisa dtg langsung ke showroom di jl Cemara no 63d, Showroom Bajaj</div></div><div class="chat-row out"><div class="bubble out">👔 Sewa kita per 3hari dan 7hari yah kak</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 4.2 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Bajaj RE — Medan that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-XpengRedi" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #8b5cf6">
+    <div class="card-header-left">
+      <div class="camp-name">XpengRedi</div>
+      <div class="camp-product">Xpeng EV (Redi)</div>
+      <div class="camp-agents"><span class="agent-pill">Anto <em>38</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#8b5cf6">42</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.5</div>
+      <div class="mini-bar"><div style="width:21%;background:#8b5cf6"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.5</div>
+      <div class="mini-bar"><div style="width:14%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">29%</div>
+      <div class="mini-bar"><div style="width:29%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">30 <small>(71.4%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>71.4%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya ingin tahu lebih banyak tentang mobil Xpeng. (XpengRedi)</div></div><div class="chat-row in"><div class="bubble in">👤 Harga berapa bos</div></div><div class="chat-row in"><div class="bubble in">👤 G6 harganya berapa</div></div><div class="chat-row out"><div class="bubble out">👔 Izin redi kontak by WA ya Pak</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat siang Pak, perkenalkan saya Redi dari Xpeng Erajaya</div></div><div class="chat-row out"><div class="bubble out">👔 Izin Redi lanjut by WA ya</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 71.4% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-ToyotaYulia" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #ef4444">
+    <div class="card-header-left">
+      <div class="camp-name">ToyotaYulia</div>
+      <div class="camp-product">Toyota (Yulia)</div>
+      <div class="camp-agents"><span class="agent-pill">Yulia Dewi <em>48</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:60;--color:#eab308">60<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#ef4444">31</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.0</div>
+      <div class="mini-bar"><div style="width:29%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">4.5</div>
+      <div class="mini-bar"><div style="width:18%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">55%</div>
+      <div class="mini-bar"><div style="width:55%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">14 <small>(45.2%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>45.2%</strong> of leads dropped off after first message</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Toyota dan ingin tahu lebih banyak. (ToyotaYulia)</div></div><div class="chat-row in"><div class="bubble in">👤 Cek Fortuner...</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat malam pak bisa sy bantu</div></div><div class="chat-row out"><div class="bubble out">👔 Sudah di chat di wa kan pak</div></div><div class="chat-row out"><div class="bubble out">👔 Kami di Toyota Mampang Jakarta selatan</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Toyota (Yulia) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-iCAR" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #06b6d4">
+    <div class="card-header-left">
+      <div class="camp-name">iCAR</div>
+      <div class="camp-product">iCAR V23 (EV)</div>
+      <div class="camp-agents"><span class="agent-pill">Fatih <em>72</em></span><span class="agent-pill">Ferry <em>2</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:55;--color:#eab308">55<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#06b6d4">31</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.9</div>
+      <div class="mini-bar"><div style="width:41%;background:#06b6d4"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">6.4</div>
+      <div class="mini-bar"><div style="width:22%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">48%</div>
+      <div class="mini-bar"><div style="width:48%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">16 <small>(51.6%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>51.6%</strong> of leads dropped off after first message</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya ingin tahu lebih banyak tentang mobil iCar. (iCAR)</div></div><div class="chat-row in"><div class="bubble in">👤 Begitu aja?</div></div><div class="chat-row out"><div class="bubble out">👔 Boleh minta nomer wa kak</div></div><div class="chat-row out"><div class="bubble out">👔 iCAR V23 ini mobil ev berbahan bakar listrik</div></div><div class="chat-row out"><div class="bubble out">👔 Hallo selamat malam perkenalkan saya Fatih sales consultants iCAR</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 51.6% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for iCAR V23 (EV) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-Bajajjogja" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #f97316">
+    <div class="card-header-left">
+      <div class="camp-name">Bajajjogja</div>
+      <div class="camp-product">Bajaj RE — Jogja</div>
+      <div class="camp-agents"><span class="agent-pill">Maxauto Jogja <em>126</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:85;--color:#22c55e">85<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#f97316">26</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">3.3</div>
+      <div class="mini-bar"><div style="width:47%;background:#f97316"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">9.2</div>
+      <div class="mini-bar"><div style="width:34%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">62%</div>
+      <div class="mini-bar"><div style="width:62%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">10 <small>(38.5%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Bajaj RE dan ingin tahu lebih banyak. (Bajajjogja)</div></div><div class="chat-row in"><div class="bubble in">👤 Mohon ijin mau tanya tanya usaha transport bajaj itu gmn?</div></div><div class="chat-row in"><div class="bubble in">👤 Ntar aku kabari</div></div><div class="chat-row out"><div class="bubble out">👔 investasi kami sudah jelas arahnya dan pastinya aman pak</div></div><div class="chat-row out"><div class="bubble out">👔 kami ada program juragan bajaj pak, pada dasarnya bapak hanya membeli minimal 3 unit bajaj untuk disewakan</div></div><div class="chat-row out"><div class="bubble out">👔 tertarik beli untuk keperluan pribadi atau investasi bapak?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 3.3 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Bajaj RE — Jogja that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-SuzukiCiledug" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #84cc16">
+    <div class="card-header-left">
+      <div class="camp-name">SuzukiCiledug</div>
+      <div class="camp-product">Suzuki Ciledug</div>
+      <div class="camp-agents"><span class="agent-pill">Enii <em>20</em></span><span class="agent-pill">Faizal <em>18</em></span><span class="agent-pill">Nunung <em>17</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:70;--color:#22c55e">70<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#84cc16">24</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.6</div>
+      <div class="mini-bar"><div style="width:37%;background:#84cc16"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">6.6</div>
+      <div class="mini-bar"><div style="width:25%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">62%</div>
+      <div class="mini-bar"><div style="width:62%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">9 <small>(37.5%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Suzuki dan ingin tahu lebih banyak. (SuzukiCiledug)</div></div><div class="chat-row in"><div class="bubble in">👤 Ya ada DP 5 JT</div></div><div class="chat-row in"><div class="bubble in">👤 Iya</div></div><div class="chat-row out"><div class="bubble out">👔 Utk pick up Fd biasa total dpnya: 8.000.000, Angs: 4.324.000 (5 Th)</div></div><div class="chat-row out"><div class="bubble out">👔 Pak Arbi domisili di mana pak?</div></div><div class="chat-row out"><div class="bubble out">👔 Oh kirain di jabodetabek, soalnya kita cuma bisa proses area jabodetabek</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Suzuki Ciledug that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-MazdaSultan" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #ec4899">
+    <div class="card-header-left">
+      <div class="camp-name">MazdaSultan</div>
+      <div class="camp-product">Mazda (Sultan)</div>
+      <div class="camp-agents"><span class="agent-pill">Tony <em>11</em></span><span class="agent-pill">Pras <em>10</em></span><span class="agent-pill">Andreas <em>6</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:45;--color:#eab308">45<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#ec4899">23</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.1</div>
+      <div class="mini-bar"><div style="width:30%;background:#ec4899"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">4.5</div>
+      <div class="mini-bar"><div style="width:16%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">35%</div>
+      <div class="mini-bar"><div style="width:35%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">15 <small>(65.2%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>65.2%</strong> of leads sent only 1 message — very low engagement</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Mazda dan ingin tahu lebih banyak. (MazdaSultan)</div></div><div class="chat-row in"><div class="bubble in">👤 Dp kena berapa om</div></div><div class="chat-row in"><div class="bubble in">👤 Mazda 2</div></div><div class="chat-row out"><div class="bubble out">👔 Halo kak, untuk Mazda 2 indent kak, paling kita arahkan unit ready Mazda CX-3 dengan DP 50jut</div></div><div class="chat-row out"><div class="bubble out">👔 Maaf dengan Bapak atau Ibu atas nama?</div></div><div class="chat-row out"><div class="bubble out">👔 Salam kenal dengan Andreas</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 65.2% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Mazda (Sultan) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-RezekiToyota" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #14b8a6">
+    <div class="card-header-left">
+      <div class="camp-name">RezekiToyota</div>
+      <div class="camp-product">Toyota (Rezeki)</div>
+      <div class="camp-agents"><span class="agent-pill">Dicky <em>7</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:45;--color:#eab308">45<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#14b8a6">18</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.0</div>
+      <div class="mini-bar"><div style="width:29%;background:#14b8a6"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.6</div>
+      <div class="mini-bar"><div style="width:12%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">39%</div>
+      <div class="mini-bar"><div style="width:39%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">11 <small>(61.1%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>61.1%</strong> of leads sent only 1 message — very low engagement</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Toyota dan ingin tahu lebih banyak. (RezekiToyota)</div></div><div class="chat-row in"><div class="bubble in">👤 Ok</div></div><div class="chat-row in"><div class="bubble in">👤 Rejeki Toyota Sumedang maksudnya?</div></div><div class="chat-row out"><div class="bubble out">👔 Betul Pak yang barusan wa an sama bapak</div></div><div class="chat-row out"><div class="bubble out">👔 Siap Ibu, kalau kredit mau saya buatkan simulasi kredit nya Bu?</div></div><div class="chat-row out"><div class="bubble out">👔 Hilux rangga bensin mt 203.900.000</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 61.1% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-XpengYongki" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #a78bfa">
+    <div class="card-header-left">
+      <div class="camp-name">XpengYongki</div>
+      <div class="camp-product">Xpeng (Yongki)</div>
+      <div class="camp-agents"><span class="agent-pill">Yongki <em>5</em></span><span class="agent-pill">Fatih <em>1</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:45;--color:#eab308">45<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#a78bfa">16</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.9</div>
+      <div class="mini-bar"><div style="width:27%;background:#a78bfa"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.4</div>
+      <div class="mini-bar"><div style="width:11%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">56%</div>
+      <div class="mini-bar"><div style="width:56%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">7 <small>(43.8%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>43.8%</strong> of leads dropped off after first message</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Xpeng dan ingin tahu lebih banyak. (XpengYongki)</div></div><div class="chat-row in"><div class="bubble in">👤 Bunga 0% maksudnya gimana ya?</div></div><div class="chat-row in"><div class="bubble in">👤 Ada discount berapa?</div></div><div class="chat-row out"><div class="bubble out">👔 Izin melanjutkan ke wa Ya pak</div></div><div class="chat-row out"><div class="bubble out">👔 Halo Pak Lukito</div></div><div class="chat-row out"><div class="bubble out">👔 OTR 679.000.000</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Xpeng (Yongki) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-CheryBintaro" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #fb923c">
+    <div class="card-header-left">
+      <div class="camp-name">CheryBintaro</div>
+      <div class="camp-product">Chery Bintaro</div>
+      <div class="camp-agents"><span class="agent-pill">Fajrin Haswani <em>24</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#fb923c">15</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.7</div>
+      <div class="mini-bar"><div style="width:24%;background:#fb923c"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">4.3</div>
+      <div class="mini-bar"><div style="width:18%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">40%</div>
+      <div class="mini-bar"><div style="width:40%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">9 <small>(60.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>60.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Chery dan ingin tahu lebih banyak. (CheryBintaro)</div></div><div class="chat-row in"><div class="bubble in">👤 Oke</div></div><div class="chat-row out"><div class="bubble out">👔 selamat sore.. perkenalkan saya niar, izin menyambung melalui whatsapp ya bapak/ibu</div></div><div class="chat-row out"><div class="bubble out">👔 Ada yang bisa Saya Bantu mengenai unit Chery nya pak??</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat sore pak Chandra</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 60.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Chery Bintaro that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-HondaKapuk" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #f43f5e">
+    <div class="card-header-left">
+      <div class="camp-name">HondaKapuk</div>
+      <div class="camp-product">Honda Kapuk</div>
+      <div class="camp-agents"><span class="agent-pill">Chandra <em>5</em></span><span class="agent-pill">Intan <em>3</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#f43f5e">14</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.5</div>
+      <div class="mini-bar"><div style="width:21%;background:#f43f5e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.1</div>
+      <div class="mini-bar"><div style="width:13%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">29%</div>
+      <div class="mini-bar"><div style="width:29%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">10 <small>(71.4%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>71.4%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Honda dan ingin tahu lebih banyak. (HondaKapuk)</div></div><div class="chat-row in"><div class="bubble in">👤 Harga brio berapa kak</div></div><div class="chat-row in"><div class="bubble in">👤 Dp 5 jutaan bulannya berapa pa</div></div><div class="chat-row out"><div class="bubble out">👔 Tadi saya ada wa bapak</div></div><div class="chat-row out"><div class="bubble out">👔 Halo selamat pagi, izin via whatsapp ya</div></div><div class="chat-row out"><div class="bubble out">👔 Kalo boleh tau domisili mana ya?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 71.4% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-WulingMey" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #22d3ee">
+    <div class="card-header-left">
+      <div class="camp-name">WulingMey</div>
+      <div class="camp-product">Wuling (Mey)</div>
+      <div class="camp-agents"><span class="agent-pill">Meimey <em>60</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:85;--color:#22c55e">85<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#22d3ee">13</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">4.7</div>
+      <div class="mini-bar"><div style="width:67%;background:#22d3ee"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">10.3</div>
+      <div class="mini-bar"><div style="width:33%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">62%</div>
+      <div class="mini-bar"><div style="width:62%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">5 <small>(38.5%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Wuling dan ingin tahu lebih banyak. (WulingMey)</div></div><div class="chat-row in"><div class="bubble in">👤 Masih ada promonya?</div></div><div class="chat-row in"><div class="bubble in">👤 Paling bulan depan</div></div><div class="chat-row out"><div class="bubble out">👔 Halo ka selamat pagi, perkenalkan saya dengan Mey Wuling Bekasi. Bisa di bantu dengan rencana Wuling nya ka</div></div><div class="chat-row out"><div class="bubble out">👔 Untuk pemesanan dan keep promo untuk SPK melampirkan KTP dan tanda jadi di 2juta pak</div></div><div class="chat-row out"><div class="bubble out">👔 Kalau bpk mau lihat unit dan test drive juga bisa pak, mungkin besok bpk ada waktu?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 4.7 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Wuling (Mey) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-PacificGarden" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #a3e635">
+    <div class="card-header-left">
+      <div class="camp-name">PacificGarden</div>
+      <div class="camp-product">Pacific Garden (Property)</div>
+      <div class="camp-agents"><span class="agent-pill">PG3 Gragon <em>19</em></span><span class="agent-pill">9ninepro <em>3</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:60;--color:#eab308">60<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#a3e635">12</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.9</div>
+      <div class="mini-bar"><div style="width:41%;background:#a3e635"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">5.8</div>
+      <div class="mini-bar"><div style="width:18%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">58%</div>
+      <div class="mini-bar"><div style="width:58%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">5 <small>(41.7%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>41.7%</strong> of leads dropped off after first message</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan rumah Pacific Garden. (PacificGarden)</div></div><div class="chat-row in"><div class="bubble in">👤 Sy ada lokasi Tanah di Cilengsi bogor bos</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat malam</div></div><div class="chat-row out"><div class="bubble out">👔 Dp 10% pak</div></div><div class="chat-row out"><div class="bubble out">👔 Ada yang di bantu?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Pacific Garden (Property) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-BYDJansen" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #60a5fa">
+    <div class="card-header-left">
+      <div class="camp-name">BYDJansen</div>
+      <div class="camp-product">BYD EV (Jansen)</div>
+      <div class="camp-agents"><span class="agent-pill">Jansen Joshua <em>30</em></span><span class="agent-pill">Meimey <em>1</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:85;--color:#22c55e">85<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#60a5fa">11</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.9</div>
+      <div class="mini-bar"><div style="width:41%;background:#60a5fa"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">6.8</div>
+      <div class="mini-bar"><div style="width:25%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">73%</div>
+      <div class="mini-bar"><div style="width:73%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">3 <small>(27.3%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan BYD dan ingin tahu lebih banyak. (BYDJansen)</div></div><div class="chat-row in"><div class="bubble in">👤 Klo dp 30 bisa tidak klo tenor bisa 6 th tidak buat online</div></div><div class="chat-row in"><div class="bubble in">👤 Baik silahkan</div></div><div class="chat-row out"><div class="bubble out">👔 Kalau DP 30 juta bulet untuk atto 1 belum bisa Pak</div></div><div class="chat-row out"><div class="bubble out">👔 30juta? Atau 30% dp murni Pak?</div></div><div class="chat-row out"><div class="bubble out">👔 Gmn Pak? Lagi cari yg DP berapa?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for BYD EV (Jansen) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-AjiMitsu" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #c084fc">
+    <div class="card-header-left">
+      <div class="camp-name">AjiMitsu</div>
+      <div class="camp-product">Mitsubishi (Aji)</div>
+      <div class="camp-agents"><span class="agent-pill">Mustajab <em>10</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#c084fc">10</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.5</div>
+      <div class="mini-bar"><div style="width:21%;background:#c084fc"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.5</div>
+      <div class="mini-bar"><div style="width:14%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">40%</div>
+      <div class="mini-bar"><div style="width:40%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">6 <small>(60.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>60.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya ingin tahu lebih banyak tentang mobil Mitsubishi. (AjiMitsu)</div></div><div class="chat-row in"><div class="bubble in">👤 Baik</div></div><div class="chat-row in"><div class="bubble in">👤 Bunga 0% gmn?</div></div><div class="chat-row out"><div class="bubble out">👔 Halo Selamat sore, Bpk/Ibu. Prosesnya bisa dibantu team kami, dilanjut melalui No Whatsapp 0853 5373 5991. Aji</div></div><div class="chat-row out"><div class="bubble out">👔 Halo Selamat sore pak suparno. Prosesnya bisa dibantu team kami via WA 0853 5373 5991. Aji Mitsubishi</div></div><div class="chat-row out"><div class="bubble out">👔 Halo Selamat pagi ibu salsa. Prosesnya bisa dibantu team kami via WA. Aji Mitsubishi</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 60.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-FelixBMW" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #4ade80">
+    <div class="card-header-left">
+      <div class="camp-name">FelixBMW</div>
+      <div class="camp-product">BMW (Felix)</div>
+      <div class="camp-agents"><span class="agent-pill">BMW Tunas <em>20</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#4ade80">10</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.6</div>
+      <div class="mini-bar"><div style="width:23%;background:#4ade80"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">4.8</div>
+      <div class="mini-bar"><div style="width:20%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">40%</div>
+      <div class="mini-bar"><div style="width:40%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">6 <small>(60.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>60.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan BMW dan ingin tahu lebih banyak. (FelixBMW)</div></div><div class="chat-row in"><div class="bubble in">👤 Silver dalam beige ada?</div></div><div class="chat-row in"><div class="bubble in">👤 Pa Hendra</div></div><div class="chat-row out"><div class="bubble out">👔 Sebelumnya ini dengan bapak / ibu?</div></div><div class="chat-row out"><div class="bubble out">👔 Salam kenal ya pak George, aku dengan Felix. Ada yang bisa dibantu untuk unit BMW 320i?</div></div><div class="chat-row out"><div class="bubble out">👔 Halo selamat sore, ada yang bisa aku bantu pak?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 60.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for BMW (Felix) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-BYDSerang" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #34d399">
+    <div class="card-header-left">
+      <div class="camp-name">BYDSerang</div>
+      <div class="camp-product">BYD Serang</div>
+      <div class="camp-agents"><span class="agent-pill">Agung <em>5</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#eab30820;color:#eab308;border:1px solid #eab30850">🟡 Moderate</div>
+      <div class="score-ring" style="--score:60;--color:#eab308">60<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#34d399">7</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">2.1</div>
+      <div class="mini-bar"><div style="width:30%;background:#34d399"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.9</div>
+      <div class="mini-bar"><div style="width:14%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#eab308">57%</div>
+      <div class="mini-bar"><div style="width:57%;background:#eab308"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">3 <small>(42.9%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>42.9%</strong> of leads dropped off after first message</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan BYD dan ingin tahu lebih banyak. (BYDSerang)</div></div><div class="chat-row in"><div class="bubble in">👤 Berapa harga jika dicicil dan berapa harga tunainya?</div></div><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan BYD. Saya di Pandeglang Banten</div></div><div class="chat-row out"><div class="bubble out">👔 Mhn maaf baru balas wa.</div></div><div class="chat-row out"><div class="bubble out">👔 Ada rencana pembelian mobil atto 3 Pa?</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat pagi, salam kenal saya Agung dr BYD Arista. Mhn info ini dgn siapa dan domisili dmn?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for BYD Serang that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-9Pro" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #f87171">
+    <div class="card-header-left">
+      <div class="camp-name">9Pro</div>
+      <div class="camp-product">9nine Property</div>
+      <div class="camp-agents"><span class="agent-pill">9ninepro <em>5</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:30;--color:#ef4444">30<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#f87171">5</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.4</div>
+      <div class="mini-bar"><div style="width:20%;background:#f87171"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">3.4</div>
+      <div class="mini-bar"><div style="width:15%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">40%</div>
+      <div class="mini-bar"><div style="width:40%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">3 <small>(60.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>60.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan properti yang diiklankan. (9Pro)</div></div><div class="chat-row in"><div class="bubble in">👤 mhon maaf y mba...salah sambung🙏🏻</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat siang pak Jefry.. saya Nawangsih dari 9nine property</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat siang bu Yeni.. saya Nawangsih dari 9nine property</div></div><div class="chat-row out"><div class="bubble out">👔 Selamat pagi ibu Meidina.. Saya Nawangsih dari 9nine property</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 60.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-FransToyota" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #fbbf24">
+    <div class="card-header-left">
+      <div class="camp-name">FransToyota</div>
+      <div class="camp-product">Toyota (Frans)</div>
+      <div class="camp-agents"><span class="agent-pill">Fransiskus Afryan <em>2</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:20;--color:#ef4444">20<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#fbbf24">5</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.0</div>
+      <div class="mini-bar"><div style="width:14%;background:#fbbf24"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">2.4</div>
+      <div class="mini-bar"><div style="width:11%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">0%</div>
+      <div class="mini-bar"><div style="width:0%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">5 <small>(100.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>100.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li><li>🤐 Agents sending very few messages — possibly redirecting to WA too fast</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Toyota dan ingin tahu lebih banyak. (FransToyota)</div></div><div class="chat-row out"><div class="bubble out">👔 ada yang bisa saya bantu untuk kebutuhan mobil toyotanya?</div></div><div class="chat-row out"><div class="bubble out">👔 ada yang bisa saya bantu bapak untuk seputar toyotanya?</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 100.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Toyota (Frans) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-VolvoAndre" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #e879f9">
+    <div class="card-header-left">
+      <div class="camp-name">VolvoAndre</div>
+      <div class="camp-product">Volvo (Andre)</div>
+      <div class="camp-agents"><span class="agent-pill">Andre Burhan <em>37</em></span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#22c55e20;color:#22c55e;border:1px solid #22c55e50">🟢 Good</div>
+      <div class="score-ring" style="--score:100;--color:#22c55e">100<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#e879f9">3</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">6.3</div>
+      <div class="mini-bar"><div style="width:90%;background:#e879f9"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">19.7</div>
+      <div class="mini-bar"><div style="width:72%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#22c55e">100%</div>
+      <div class="mini-bar"><div style="width:100%;background:#22c55e"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">0 <small>(0.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>✅ No critical issues — maintain and optimize further</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya tertarik dengan Volvo dan ingin tahu lebih banyak. (VolvoAndre)</div></div><div class="chat-row in"><div class="bubble in">👤 Nik 2026</div></div><div class="chat-row in"><div class="bubble in">👤 Ada brp warna</div></div><div class="chat-row out"><div class="bubble out">👔 Nanti saya infokan kembali ya Pak</div></div><div class="chat-row out"><div class="bubble out">👔 Warna saat ini ada hitam dan putih Pak</div></div><div class="chat-row out"><div class="bubble out">👔 Pak saya izin WA yaa, untuk kirim pricelist dan spec mobilnya</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Stop Routing to WhatsApp</strong><p>Multiple agents redirect leads to a separate WA number. This breaks the funnel. Keep the conversation in SmartKonek — if leads must move to WA, automate the handoff.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>Book a Visit/Call</strong><p>Engagement is strong (avg 6.3 customer messages). Capitalize by ending every conversation with a confirmed appointment: 'Bisa mampir besok jam 10 atau jam 2?'</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for Volvo (Andre) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+<div class="campaign-card" id="card-BYDSefhian" style="display:none">
+  <div class="card-header" style="border-left: 4px solid #38bdf8">
+    <div class="card-header-left">
+      <div class="camp-name">BYDSefhian</div>
+      <div class="camp-product">BYD (Sefhian)</div>
+      <div class="camp-agents"><span class="agent-pill muted">Bot only</span></div>
+    </div>
+    <div class="card-header-right">
+      <div class="health-badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef444450">🔴 Needs Work</div>
+      <div class="score-ring" style="--score:20;--color:#ef4444">20<span>/ 100</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-val" style="color:#38bdf8">1</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Customer Msgs</div>
+      <div class="stat-val">1.0</div>
+      <div class="mini-bar"><div style="width:14%;background:#38bdf8"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Avg Agent Msgs</div>
+      <div class="stat-val">2.0</div>
+      <div class="mini-bar"><div style="width:5%;background:#6366f1"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Engagement Rate</div>
+      <div class="stat-val" style="color:#ef4444">0%</div>
+      <div class="mini-bar"><div style="width:0%;background:#ef4444"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Low Engagement</div>
+      <div class="stat-val red">1 <small>(100.0%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ghosted (0 agent)</div>
+      <div class="stat-val green">0</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-panel">
+      <div class="panel-title">⚠️ Issues Found</div>
+      <ul class="issue-list"><li>⚠️ <strong>100.0%</strong> of leads sent only 1 message — very low engagement</li><li>📉 Customer barely replies — conversation feels one-sided</li><li>🤐 Agents sending very few messages — possibly redirecting to WA too fast</li></ul>
+    </div>
+    <div class="col-panel">
+      <div class="panel-title">💬 Conversation Sample</div>
+      <div class="chat-box"><div class="chat-row in"><div class="bubble in">👤 Halo, saya ingin tahu lebih banyak tentang mobil BYD. (BYDSefhian)</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel-title" style="margin-top:20px">🎯 Recommendations</div>
+  <div class="recs-grid"><div class="rec-item"><span class="rec-num">1</span><div><strong>Improve Opening Hook</strong><p>Only 100.0% of leads are re-engaging. Add a qualifying question immediately after the ad trigger — e.g. 'Untuk keperluan pribadi atau usaha?' — to give customers a reason to reply.</p></div></div><div class="rec-item"><span class="rec-num">2</span><div><strong>More Substantive Agent Replies</strong><p>Agents are sending too few messages. Provide product-specific details (price, promo, availability) upfront rather than routing to WhatsApp right away.</p></div></div><div class="rec-item"><span class="rec-num">3</span><div><strong>Add CTA in Every Reply</strong><p>Every agent message should end with a clear next step — a question, a booking offer, or a specific promo detail. Don't let the conversation just stop.</p></div></div><div class="rec-item"><span class="rec-num">4</span><div><strong>Use Product-Specific Script</strong><p>Create a tailored script for BYD (Sefhian) that highlights the top 1–2 selling points in the first agent message. Generic greetings waste the lead's attention window.</p></div></div></div>
+</div>
+
+
+  </div>
+</main>
+
+<script>
+function showCampaign(id) {
+  document.querySelectorAll('.campaign-card').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('welcome').style.display = 'none';
+  const card = document.getElementById('card-' + id);
+  if (card) card.style.display = 'block';
+  const btn = document.getElementById('nav-' + id);
+  if (btn) btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// Auto-select first
+window.onload = () => {
+  const first = document.querySelector('.nav-btn');
+  if (first) first.click();
+};
+</script>
+</body>
+</html>
